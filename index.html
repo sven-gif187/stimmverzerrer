@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maskenwerk Stimmverzerrer</title>
+<meta name="claude:search" content="Der Stimmverzerrer aus Maskenwerk als eigene Handy-App im Look eines schwarzen Effektpedals mit gelben Tasten: Sprachmemos und Videos mit veränderter Stimme aufnehmen, Audio- oder Videodateien umwandeln und als MP3 oder Video speichern. Vorlagen wie Anonym, Hacker, Roboter, Mahner, Aufklärer und Tonlagen von Riese bis Zeichentrick, dazu 15 Filter, die sich übereinanderlegen lassen. Auch bekannt als Voice Changer oder Stimmenverfremder.">
+<meta name="theme-color" content="#0c0c0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stimmverzerrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE    Maskenwerk-Werkzeug: nüchtern, nachts, ein Griff – und die Stimme ist eine andere
+   IDEA     ein schwarzes Effektpedal: Display, gelbe Tasten, Filter-Regler, großer Fußschalter
+   PICTURE  das Pedal selbst – Display mit Live-Wellenform, darunter der Fußschalter mit roter LED
+   COLOUR   Maskenwerk: Nachtschwarz #0c0c0f, Pedal #17171c, Gelb #f5c518 als Akzent, Rot nur für „Aufnahme“
+   TYPE     System-Grotesk, fett und eng für Titel; Ziffern tabellarisch im Display
+   LAYOUT   Handy: eine Spalte, Pedal zuerst. Breit: Pedal links, Ergebnis und Hinweise rechts */
+:root{color-scheme:light dark;
+  --bg:light-dark(#efeee9,#0c0c0f);--ink:light-dark(#141418,#ececf1);--muted:light-dark(#5d5d68,#9a9aa6);
+  --card:light-dark(#ffffff,#141418);--line:light-dark(#d9d8d1,#2b2b33);
+  --pedal:#17171c;--pedal2:#22222a;--edge:#3a3a44;--yel:#f5c518;--yel-ink:#1c1600;--txt:#ececf1;--dim:#a2a2ae;
+  --lcd:#07070a;--wave:#f5c518;--led:#ff4d4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;max-width:1080px;margin:0 auto;padding:16px max(4vw,16px) 6px}
+.brand{display:flex;align-items:center;gap:11px;margin-right:auto}
+.brand svg{width:40px;height:40px;flex:none}
+.brand small{display:block;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.01em}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.05;margin:0;letter-spacing:-.02em;font-weight:800;font-stretch:condensed}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tabs button{border:0;background:none;border-radius:10px;padding:9px 14px;min-height:44px;font-weight:650;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--yel);color:var(--yel-ink)}
+.wrap{max-width:1080px;margin:0 auto;padding:10px max(4vw,16px) 40px;display:grid;gap:22px}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:12px}}
+.note{background:#fff3c4;color:#2a2000;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;grid-column:1/-1;margin:0}
+.swwrap{position:relative;width:112px;height:112px}
+.fileover{position:absolute;inset:-8px;width:128px;height:128px;opacity:0;z-index:2;cursor:pointer;font-size:0}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,520px);background:#141418;color:#ececf1;border:1px solid #3a3a44;border-left:5px solid var(--yel);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.4;box-shadow:0 12px 30px rgba(0,0,0,.45);z-index:50}
+.toast.err{border-left-color:var(--led)}
+/* Pedal */
+.pedal{position:relative;background:linear-gradient(180deg,#24242b,var(--pedal) 30%,#111115);color:var(--txt);border-radius:26px;padding:22px 16px 24px;
+  border:1px solid #2e2e37;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -6px 0 rgba(0,0,0,.35),0 26px 44px -24px rgba(0,0,0,.7)}
+.pedal::before,.pedal::after{content:"";position:absolute;top:11px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d9d9e0,#55555f 70%);box-shadow:0 1px 0 #000}
+.pedal::before{left:12px}.pedal::after{right:12px}
+.stripe{height:6px;border-radius:3px;background:repeating-linear-gradient(-45deg,var(--yel) 0 10px,#17171c 10px 20px);margin:0 6px 14px;opacity:.9}
+.screen{position:relative;background:var(--lcd);border-radius:16px;height:clamp(160px,32vw,240px);overflow:hidden;border:1px solid #000;box-shadow:inset 0 3px 12px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.08)}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%}
+.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.screen.cam canvas{top:auto;height:38%;opacity:.9}
+.lcd{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;gap:10px;font:600 14px/1.2 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:var(--wave);font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 1px 2px #000}
+.lcd .rec{color:var(--led)}
+.lcd-sub{position:absolute;left:12px;right:12px;bottom:9px;font:500 13px/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:#bfa24a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.screen.cam .lcd-sub{display:none}
+.vl-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 2px 8px}
+.vl-head span{font-size:14px;color:var(--dim)}
+.vl-head b{font-size:17px;color:var(--yel);text-align:right}
+.groups{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.groups button{flex:none;border:1px solid var(--edge);background:none;color:var(--dim);border-radius:999px;padding:6px 13px;min-height:38px;font-size:14px;font-weight:650}
+.groups button[aria-pressed=true]{border-color:var(--yel);color:var(--yel)}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.presets button{position:relative;border:0;border-radius:12px;min-height:50px;padding:8px 10px 8px 26px;text-align:left;font-weight:700;font-size:15px;line-height:1.2;
+  background:linear-gradient(180deg,#34343e,#26262e);color:var(--txt);box-shadow:0 3px 0 #000,inset 0 1px 0 rgba(255,255,255,.1)}
+.presets button::before{content:"";position:absolute;left:11px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#4a4a55}
+.presets button[aria-pressed=true]{background:linear-gradient(180deg,#ffd43a,var(--yel));color:var(--yel-ink);box-shadow:0 1px 0 #000,inset 0 2px 3px rgba(0,0,0,.25);transform:translateY(2px)}
+.presets button[aria-pressed=true]::before{background:var(--led);box-shadow:0 0 8px 2px rgba(255,77,79,.8)}
+.presets .empty-g{grid-column:1/-1;color:var(--dim);font-size:14px;margin:4px 2px}
+details.knobs{margin-top:16px;background:rgba(0,0,0,.28);border:1px solid #26262e;border-radius:14px;padding:0 12px}
+details.knobs summary{min-height:50px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;list-style:none}
+details.knobs summary::-webkit-details-marker{display:none}
+details.knobs summary em{font-style:normal;font-weight:600;color:var(--yel);font-size:14px}
+details.knobs summary::after{content:"＋";margin-left:auto;font-size:20px}
+details.knobs[open] summary::after{content:"－"}
+.frow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:8px 0;border-top:1px solid #26262e}
+.frow input[type=checkbox]{width:22px;height:22px;accent-color:var(--yel);margin:0}
+.frow .fn{font-weight:700}.frow .fv{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.frow input[type=range]{grid-column:2/4;opacity:.4}
+.frow.on input[type=range]{opacity:1}.frow.on .fv{color:var(--yel)}
+.frow .fi{grid-column:2/4;font-size:13px;color:var(--dim);line-height:1.35}
+.frow.vol{grid-template-columns:28px minmax(0,1fr) auto}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#34343e}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#34343e}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#c9c9d2);box-shadow:0 2px 4px rgba(0,0,0,.6)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#e6e6ec;box-shadow:0 2px 4px rgba(0,0,0,.6)}
+.own{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 14px;border-top:1px solid #26262e}
+.own input{flex:1 1 160px;min-height:44px;border-radius:10px;border:1px solid var(--edge);background:#0f0f13;color:var(--txt);padding:0 12px;font-size:16px}
+.foot{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:22px}
+.led{width:14px;height:14px;border-radius:50%;background:#3a1416;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.led.on{background:var(--led);box-shadow:0 0 14px 4px rgba(255,77,79,.7)}
+.switch{width:112px;height:112px;border-radius:50%;border:0;background:radial-gradient(circle at 38% 32%,#ffffff,#c9c9d0 45%,#77777f 75%,#3e3e45);
+  box-shadow:0 0 0 5px #0a0a0d,0 0 0 8px var(--yel),0 10px 18px 8px rgba(0,0,0,.5),inset 0 -4px 8px rgba(0,0,0,.3);display:grid;place-items:center;transition:transform .08s}
+.switch:active,.switch.down{transform:translateY(3px) scale(.98)}
+.switch span{width:38px;height:38px;border-radius:50%;background:#e5322f;box-shadow:inset 0 2px 3px rgba(0,0,0,.4)}
+.switch.down span{border-radius:8px;width:32px;height:32px;background:#1b1b20}
+.switch.file span{width:40px;height:30px;border-radius:5px;background:var(--yel);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.foot-label{font-weight:800;font-size:18px;text-align:center;margin-top:6px}
+.foot-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--yel)}
+.btn{border:0;border-radius:12px;min-height:46px;padding:10px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn.yel{background:var(--yel);color:var(--yel-ink)}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.line{background:none;border:2px solid var(--line);color:var(--ink)}
+.btn.ped{background:#2c2c35;color:var(--txt);border:1px solid var(--edge)}
+.btn.small{min-height:44px;padding:8px 12px;font-size:15px}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:14px;color:var(--dim);text-align:center;max-width:34em;margin:0}
+.side{display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.card h2{font-size:21px;line-height:1.2;margin:0 0 6px}
+.card p{margin:0 0 10px}
+.muted{color:var(--muted);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.actions .btn{flex:1 1 140px}
+.result video{width:100%;max-height:60vh;border-radius:14px;background:#000;margin-top:8px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--yel);transition:width .2s}
+.msg{margin-top:10px;font-size:15px;font-weight:600;min-height:1em}
+.msg.err{color:#d33a36}
+.info ul{margin:0;padding-left:1.2em}.info li{margin:6px 0}
+.empty{text-align:center;padding:22px 14px}
+.empty svg{width:64px;height:64px}
+[hidden]{display:none!important}
+@media(max-width:600px){.top{padding-top:12px}.tabs{width:100%}.tabs button{flex:1;padding:9px 4px;font-size:15px}.pedal{padding:20px 12px 22px;border-radius:22px}.presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.switch{transition:none}}
+</style>
+</head>
+<body>
+<!-- Hinweis auf die Testfassung: steht auf jeder veroeffentlichten Seite (Svens Vorgabe 23.12.2026). -->
+<div style="background:#3a2d08;color:#f5c518;font:600 13px/1.45 system-ui,sans-serif;
+            padding:9px 14px;text-align:center;border-bottom:1px solid #5a4710">
+  SP13 &middot; Testfassung &ndash; Weitergabe nur mit Erlaubnis
+</div>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="14" fill="#141418"/><path d="M12 18c13-5 27-5 40 0 0 16-6 30-20 34C18 48 12 34 12 18z" fill="#f5c518"/><path d="M19 27c3-3 8-3 11 0-3 3-8 3-11 0zm15 0c3-3 8-3 11 0-3 3-8 3-11 0z" fill="#141418"/><path d="M22 40h4l2-4 3 7 3-9 3 8 2-2h3" fill="none" stroke="#141418" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><small>Maskenwerk</small><h1>Stimmverzerrer</h1></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Modus">
+    <button role="tab" data-mode="memo" aria-selected="true">Memo</button>
+    <button role="tab" data-mode="video" aria-selected="false">Video</button>
+    <button role="tab" data-mode="live" aria-selected="false">Live</button>
+    <button role="tab" data-mode="datei" aria-selected="false">Datei</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="note" id="frameNote" hidden><b>Du bist in der Claude-Vorschau – nicht in der eigentlichen App.</b> Claude sperrt hier das Mikrofon und die Kamera für jede Seite. Darum gehen Memo, Video und Live hier nicht.<br>
+    <b>Die richtige App</b> (mit Mikrofon, Kamera und Live) läuft im Safari unter <a href="https://sven-gif187.github.io/stimmverzerrer/" target="_blank" rel="noopener">sven-gif187.github.io/stimmverzerrer</a>.<br>
+    <b>So geht es hier:</b> unten auf den gelben Knopf tippen → <i>Video aufnehmen</i> (iPhone-Kamera) oder ein Sprachmemo/Video aus <i>Fotos</i> bzw. <i>Dateien</i> wählen → Vorlage antippen → anhören → speichern.</div>
+
+  <section class="pedal" aria-label="Effektpedal">
+    <div class="stripe"></div>
+    <div class="screen" id="screen">
+      <video id="cam" playsinline muted autoplay hidden></video>
+      <canvas id="scope" aria-hidden="true"></canvas>
+      <div class="lcd"><span id="status">Bereit</span><span id="timer">00:00</span></div>
+      <div class="lcd-sub" id="lcdSub"></div>
+    </div>
+
+    <div class="vl-head"><span>Vorlage</span><b id="presetName">Anonym tief</b></div>
+    <div class="groups" id="groups" role="group" aria-label="Vorlagen-Gruppen"></div>
+    <div class="presets" id="presets" role="group" aria-label="Vorlagen"></div>
+
+    <details class="knobs" id="knobs">
+      <summary>Filter übereinander <em id="filterCount"></em></summary>
+      <div id="filterList"></div>
+      <div class="frow vol on"><span></span><span class="fn">Lautstärke</span><span class="fv" id="o-vol"></span><input type="range" id="k-vol" min="20" max="200" step="5" aria-label="Lautstärke"></div>
+      <div class="own">
+        <input id="ownName" maxlength="40" placeholder="Name, z. B. Erzähler dunkel" aria-label="Name der eigenen Vorlage">
+        <button class="btn yel small" id="ownSave">⭐ Als eigene Vorlage speichern</button>
+        <button class="btn ped small" id="ownDel" hidden>🗑 Vorlage löschen</button>
+      </div>
+    </details>
+
+    <div class="foot">
+      <div class="led" id="led"></div>
+      <div class="swwrap"><button class="switch" id="btnMain" aria-label="Aufnahme starten"><span></span></button>
+        <input type="file" id="fileIn" class="fileover" accept="audio/*,video/*" aria-label="Audio oder Video wählen" hidden></div>
+      <div class="foot-label" id="footLabel">Aufnehmen</div>
+      <div class="foot-row">
+        <label class="chk" id="monWrap"><input type="checkbox" id="monitor"> Mithören (nur mit Kopfhörer)</label>
+        <button class="btn ped small" id="btnFlip" hidden>Kamera drehen</button>
+      </div>
+      <p class="hint" id="footHint"></p>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="card result" id="result">
+      <div class="empty" id="emptyState">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 16c16-6 32-6 48 0 0 20-8 36-24 42C16 52 8 36 8 16z" fill="#f5c518"/><path d="M17 28c4-4 9-4 13 0-4 4-9 4-13 0zm17 0c4-4 9-4 13 0-4 4-9 4-13 0z" fill="#141418"/><path d="M22 44h5l2-5 3 9 3-11 3 9 2-2h4" fill="none" stroke="#141418" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h2>Noch keine Aufnahme</h2>
+        <p class="muted">Nimm ein Memo oder Video auf – oder wähle eine Datei. Das Ergebnis erscheint hier zum Anhören, Speichern und Teilen.</p>
+      </div>
+      <div id="audioRes" hidden>
+        <h2 id="audioTitle">Deine Aufnahme</h2>
+        <p class="muted" id="audioMeta"></p>
+        <div class="actions">
+          <button class="btn dark" id="btnPlay">▶ Mit Filtern anhören</button>
+          <button class="btn line" id="btnOrig">Original</button>
+        </div>
+        <p class="muted" style="margin:10px 0 0">Während des Anhörens andere Vorlagen antippen – du hörst den Unterschied sofort.</p>
+        <div class="actions">
+          <button class="btn yel" id="btnSaveMp3">MP3 speichern</button>
+          <button class="btn line" id="btnShareMp3" hidden>Teilen (WhatsApp …)</button>
+        </div>
+        <div class="actions" id="extractRow" hidden>
+          <button class="btn yel" id="btnExtract">Ton aus dem Video holen</button>
+        </div>
+        <div class="actions" id="vidConvRow" hidden>
+          <button class="btn dark" id="btnConvVideo">Video mit dieser Stimme erstellen</button>
+        </div>
+      </div>
+      <div id="videoRes" hidden>
+        <h2>Dein Video</h2>
+        <p class="muted" id="videoMeta"></p>
+        <video id="videoOut" controls playsinline></video>
+        <div class="actions">
+          <button class="btn yel" id="btnSaveVid">Video speichern</button>
+          <button class="btn line" id="btnShareVid" hidden>Teilen</button>
+        </div>
+      </div>
+      <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+      <p class="msg" id="msg" role="status"></p>
+    </section>
+
+    <section class="card info">
+      <h2>Geht das auch beim Telefonieren?</h2>
+      <p>Nicht direkt: Android und iPhone lassen <b>keine</b> App in ein normales Telefonat eingreifen – das gilt für jeden Stimmverzerrer ohne gerootetes Handy.</p>
+      <ul>
+        <li><b>Sprachnachricht:</b> Memo aufnehmen, Vorlage wählen, <i>Teilen</i> → WhatsApp, Telegram, Signal.</li>
+        <li><b>Video:</b> Im Video-Modus filmen – die Stimme wird schon beim Aufnehmen verändert.</li>
+        <li><b>Live:</b> Stimme in Echtzeit hören – nur mit Kopfhörer oder Bluetooth-Lautsprecher, sonst pfeift es.</li>
+      </ul>
+      <p class="muted" style="margin-top:10px">Wie im Maskenwerk: Nur die Tonhöhe allein lässt sich zurückdrehen. Wirklich anonym wird es mit Tonhöhe <i>und</i> Klangfarbe plus einem Effekt – so sind „Anonym tief“, „Hacker“ und „Funkgerät“ gebaut.</p>
+      <p class="muted">iPhone: Stummschalter aus, sonst bleibt die Wiedergabe still. Alles wird auf dem Gerät gerechnet – nichts wird hochgeladen.</p>
+      <p id="apkRow" hidden><a class="btn yel" href="Stimmverzerrer.apk" download="Stimmverzerrer.apk">📲 Als Android-App installieren (APK)</a></p>
+    </section>
+  </aside>
+</main>
+<div class="toast" id="toast" role="alert" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
